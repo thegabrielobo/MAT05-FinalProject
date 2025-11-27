@@ -2,7 +2,7 @@
 # PROYECTO: Análisis Estadístico - Hollow Knight Combat Dataset
 # CURSO: Probabilidad y Estadística 2 (MAT-05)
 # ARCHIVO: setup_hollow_knight.R
-# PROPÓSITO: Configuración inicial y carga del dataset
+# PROPÓSITO: Configuración inicial y carga del dataset (CON VARIABLE GEO)
 ################################################################################
 
 # ==============================================================================
@@ -31,7 +31,7 @@ cat("✓ Todos los paquetes cargados exitosamente\n\n")
 # ==============================================================================
 
 # Establecer directorio de trabajo (MODIFICAR SEGÚN TU COMPUTADORA)
-# setwd("C:/Users/TuUsuario/Documents/ProyectoEstadistica")
+setwd("C:/Users/danib/Documents/ProyectoEstadistica")
 
 # Verificar directorio actual
 cat("Directorio de trabajo actual:\n")
@@ -104,10 +104,18 @@ cat("\n")
 # Convertir "—" y valores no numéricos a NA
 datos$Health_Numeric <- as.numeric(datos$Health)
 
+# Convertir Geo a numérico también (por si tiene valores no numéricos)
+datos$Geo_Numeric <- as.numeric(datos$Geo)
+
 # Ver cuántos valores no se pudieron convertir
-cat("Valores que no se pudieron convertir a numérico:\n")
-valores_no_numericos <- datos[is.na(datos$Health_Numeric) & !is.na(datos$Health), ]
-print(valores_no_numericos)
+cat("Valores que no se pudieron convertir a numérico en Health:\n")
+valores_no_numericos_health <- datos[is.na(datos$Health_Numeric) & !is.na(datos$Health), ]
+print(valores_no_numericos_health)
+cat("\n")
+
+cat("Valores que no se pudieron convertir a numérico en Geo:\n")
+valores_no_numericos_geo <- datos[is.na(datos$Geo_Numeric) & !is.na(datos$Geo), ]
+print(valores_no_numericos_geo)
 cat("\n")
 
 # Eliminar filas con Health NA para los análisis numéricos
@@ -145,11 +153,14 @@ datos_limpios <- datos_limpios %>%
       Health_Numeric > 50 & Health_Numeric <= 100 ~ "51-100",
       Health_Numeric > 100 ~ "101+"
     ),
-    Rango_Salud = factor(Rango_Salud, levels = c("1-20", "21-50", "51-100", "101+"))
+    Rango_Salud = factor(Rango_Salud, levels = c("1-20", "21-50", "51-100", "101+")),
+    
+
   )
 
 cat("Variables creadas:\n")
 cat("  - Health_Numeric: Salud como variable numérica\n")
+cat("  - Geo_Numeric: Geo como variable numérica\n")
 cat("  - Dificultad: Categorización en Bajo/Medio/Alto\n")
 cat("  - Es_Fuerte: Binaria basada en la mediana\n")
 cat("  - Rango_Salud: Rangos de salud\n\n")
@@ -186,13 +197,54 @@ cat(paste("  - Q1:", quantile(datos_limpios$Health_Numeric, 0.25), "\n"))
 cat(paste("  - Q3:", quantile(datos_limpios$Health_Numeric, 0.75), "\n"))
 cat("\n")
 
+# Para la variable Geo_Numeric
+cat("Estadísticas de Geo (Monedas que da el enemigo):\n")
+cat(paste("  - Media:", round(mean(datos_limpios$Geo_Numeric, na.rm = TRUE), 2), "\n"))
+cat(paste("  - Mediana:", median(datos_limpios$Geo_Numeric, na.rm = TRUE), "\n"))
+cat(paste("  - Desviación estándar:", round(sd(datos_limpios$Geo_Numeric, na.rm = TRUE), 2), "\n"))
+cat(paste("  - Mínimo:", min(datos_limpios$Geo_Numeric, na.rm = TRUE), "\n"))
+cat(paste("  - Máximo:", max(datos_limpios$Geo_Numeric, na.rm = TRUE), "\n"))
+cat(paste("  - Q1:", quantile(datos_limpios$Geo_Numeric, 0.25, na.rm = TRUE), "\n"))
+cat(paste("  - Q3:", quantile(datos_limpios$Geo_Numeric, 0.75, na.rm = TRUE), "\n"))
+cat("\n")
+
 # Resumen completo
-cat("Resumen estadístico completo:\n")
+cat("Resumen estadístico completo de Health:\n")
 print(summary(datos_limpios$Health_Numeric))
 cat("\n")
 
+cat("Resumen estadístico completo de Geo:\n")
+print(summary(datos_limpios$Geo_Numeric))
+cat("\n")
+
 # ==============================================================================
-# 8. GUARDAR DATOS PROCESADOS
+# 8. MOSTRAR GEO DE CADA ENEMIGO
+# ==============================================================================
+
+cat("================================================================================\n")
+cat("GEO DE CADA ENEMIGO\n")
+cat("================================================================================\n\n")
+
+# Crear tabla con Name y Geo
+tabla_geo <- datos_limpios %>%
+  select(Name, Geo_Numeric) %>%
+  arrange(desc(Geo_Numeric))
+
+cat("Tabla de enemigos ordenados por Geo (de mayor a menor):\n\n")
+print(tabla_geo, n = Inf)
+cat("\n")
+
+# Enemigos que dan más Geo
+cat("Top 10 enemigos que dan más Geo:\n")
+top_geo <- datos_limpios %>%
+  select(Name, Health_Numeric, Geo_Numeric) %>%
+  arrange(desc(Geo_Numeric)) %>%
+  head(10)
+print(top_geo)
+cat("\n")
+
+# ==============================================================================
+# 9. GUARDAR DATOS PROCESADOS
 # ==============================================================================
 
 # Guardar el dataset limpio para uso posterior
@@ -209,7 +261,7 @@ cat("El objeto 'datos_limpios' está listo para análisis.\n")
 cat("Ejecuta 'View(datos_limpios)' para ver el dataset en RStudio.\n\n")
 
 # ==============================================================================
-# 9. INFORMACIÓN PARA EL SIGUIENTE PASO
+# 10. INFORMACIÓN PARA EL SIGUIENTE PASO
 # ==============================================================================
 
 cat("================================================================================\n")
@@ -217,13 +269,22 @@ cat("VARIABLES DISPONIBLES PARA EL AVANCE 2\n")
 cat("================================================================================\n\n")
 cat("Para los análisis requeridos, puedes usar:\n\n")
 cat("1. Para intervalo de confianza de la MEDIA:\n")
-cat("   - Health_Numeric (puntos de salud de los enemigos)\n\n")
+cat("   - Health_Numeric (puntos de salud de los enemigos)\n")
+cat("   - Geo_Numeric (monedas que da el enemigo)\n\n")
 cat("2. Para intervalo de confianza de una PROPORCIÓN:\n")
 cat("   - Proporción de enemigos fuertes (Es_Fuerte == 'Sí')\n")
 cat("   - Proporción de enemigos de alta dificultad (Dificultad == 'Alto')\n\n")
 cat("3. Para DIFERENCIA DE PROPORCIONES (dos grupos):\n")
 cat("   - Comparar proporción de algo entre enemigos fuertes vs débiles\n")
-cat("   - Comparar entre diferentes rangos de salud\n\n")
+cat("   - Comparar entre diferentes rangos de salud\n")
+cat("   - Comparar rentabilidad entre diferentes niveles de dificultad\n\n")
 cat("4. Para DIFERENCIA DE MEDIAS (dos grupos):\n")
 cat("   - Comparar Health_Numeric entre dos grupos de dificultad\n")
-cat("   - Comparar Health_Numeric entre enemigos fuertes y débiles\n\n")
+cat("   - Comparar Health_Numeric entre enemigos fuertes y débiles\n")
+cat("   - Comparar Geo_Numeric entre enemigos de diferentes dificultades\n\n")
+
+# Mostrar el dataset automáticamente en RStudio si está disponible
+if (interactive()) {
+  View(datos_limpios)
+  cat("✓ Dataset mostrado en el visor de RStudio\n")
+}
