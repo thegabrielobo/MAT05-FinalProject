@@ -1,9 +1,23 @@
-import(tidyverse)
-import(ggplot2)
-import(readxl)
+################################################################################
+# PROYECTO: Análisis Estadístico - Hollow Knight Combat Dataset
+# CURSO: Probabilidad y Estadística 2 (MAT-05)
+# ARCHIVO: regresion_lineal.r
+# PROPÓSITO: Análisis de regresión lineal entre Health_Numeric y Geo_Numeric
+################################################################################
 
-#cargar datos
+# ==============================================================================
+# 1. INSTALACIÓN Y CARGA DE PAQUETES
+# ==============================================================================
 
+library(tidyverse)
+library(ggplot2)
+library(readxl)
+
+# ==============================================================================
+# 2. CARGAR Y PREPARAR DATOS
+# ==============================================================================
+
+# Cargar datos
 datos_originales <- read_excel("dataset.xlsx")
 datos_limpios <- datos_originales%>%
 	mutate(
@@ -16,6 +30,10 @@ datos_limpios <- datos_originales%>%
 x <- datos_limpios$Health_Numeric
 y <- datos_limpios$Geo_Numeric
 
+# ==============================================================================
+# 3. VARIABLES SELECCIONADAS Y ESTADÍSTICAS DESCRIPTIVAS
+# ==============================================================================
+
 cat("a. VARIABLES SELECCIONADAS:\n")
 cat("Variable INDEPENDIENTE (X): Health_Numeric\n")
 cat("Variable DEPENDIENTE (Y): Geo_Numeric\n")
@@ -26,8 +44,11 @@ cat("Health (X):", "Media:", round(mean(x), 2), "| SD:", round(sd(x), 2),
     "| Rango: [", min(x), ",", max(x), "]\n")
 cat("Geo (Y):", "Media:", round(mean(y), 2), "| SD:", round(sd(y), 2), 
     "| Rango: [", min(y), ",", max(y), "]\n\n")
-	
-	
+
+# ==============================================================================
+# 4. MODELO DE REGRESIÓN LINEAL
+# ==============================================================================
+
 modelo <- lm(Geo_Numeric ~ Health_Numeric, data = datos_limpios)
 coeficientes <- coef(modelo)
 intercepto <- coeficientes[1]
@@ -36,6 +57,11 @@ pendiente <- coeficientes[2]
 cat("b. ECUACIÓN DE REGRESIÓN:\n")
 cat(sprintf("ŷ = %.4f + %.4f * x\n\n", intercepto, pendiente))
 
+# ==============================================================================
+# 5. GRÁFICOS DE DISPERSIÓN Y REGRESIÓN
+# ==============================================================================
+
+# Gráfico 1: Diagrama de dispersión inicial
 p1 <- ggplot(datos_limpios, aes(x = Health_Numeric, y = Geo_Numeric)) +
   geom_point(color = "darkblue", alpha = 0.6, size = 3) +
   labs(title = "Diagrama de Dispersión: Geo vs Health",
@@ -47,7 +73,7 @@ p1 <- ggplot(datos_limpios, aes(x = Health_Numeric, y = Geo_Numeric)) +
 print(p1)
 ggsave("01_dispersion_inicial.png", p1, width = 10, height = 7, dpi = 300)
 
-
+# Gráfico 2: Modelo de regresión con línea ajustada
 p2 <- ggplot(datos_limpios, aes(x = Health_Numeric, y = Geo_Numeric)) +
   geom_point(color = "darkblue", alpha = 0.6, size = 3) +
   geom_smooth(method = "lm", se = TRUE, color = "red", fill = "pink", 
@@ -64,7 +90,9 @@ ggsave("02_regresion_con_linea.png", p2, width = 10, height = 7, dpi = 300)
 
 cat("Tipo de correlación:", ifelse(pendiente > 0, "POSITIVA", "NEGATIVA"), "\n\n")
 
-#coeficiente de determinacion y correlacion
+# ==============================================================================
+# 6. COEFICIENTE DE DETERMINACIÓN Y CORRELACIÓN
+# ==============================================================================
 
 r_cuadrado <- summary(modelo)$r.squared
 r_cuadrado_ajustado <- summary(modelo)$adj.r.squared
@@ -76,7 +104,9 @@ cat(sprintf("R² = %.4f (%.2f%% de variabilidad explicada)\n",
 cat(sprintf("R² ajustado = %.4f\n", r_cuadrado_ajustado))
 cat(sprintf("r = %.4f\n\n", correlacion))
 
-#Intervalos de confianza 
+# ==============================================================================
+# 7. INTERVALOS DE CONFIANZA PARA LOS COEFICIENTES
+# ==============================================================================
 
 ic_coeficientes <- confint(modelo, level = 0.95)
 
@@ -108,6 +138,9 @@ p3 <- ggplot(df_ic, aes(x = Coeficiente, y = Estimacion)) +
 print(p3)
 ggsave("03_intervalos_confianza_coeficientes.png", p3, width = 10, height = 6, dpi = 300)
 
+# ==============================================================================
+# 8. PRUEBAS DE HIPÓTESIS
+# ==============================================================================
 
 resumen <- summary(modelo)
 coef_tabla <- resumen$coefficients
@@ -125,8 +158,12 @@ cat(sprintf("t = %.4f | p-value = %.6f\n",
             coef_tabla[2, "t value"], coef_tabla[2, "Pr(>|t|)"]))
 cat(ifelse(coef_tabla[2, "Pr(>|t|)"] < 0.05, 
            "Decisión: RECHAZAR H₀\n\n", "Decisión: NO RECHAZAR H₀\n\n"))
-#Preddciones    
-		   valores_health <- c(10, 25, 50, 75, 100, 150, 200)
+
+# ==============================================================================
+# 9. PREDICCIONES CON INTERVALOS DE CONFIANZA Y PREDICCIÓN
+# ==============================================================================
+
+valores_health <- c(10, 25, 50, 75, 100, 150, 200)
 
 pred_conf <- predict(modelo, 
                      newdata = data.frame(Health_Numeric = valores_health),
@@ -149,7 +186,7 @@ cat("f. PREDICCIONES:\n")
 print(tabla_pred, row.names = FALSE)
 cat("\n")
 
-
+# Gráfico de predicciones con intervalos
 df_pred <- data.frame(
   Health = valores_health,
   Geo_Est = pred_pred[, "fit"],
@@ -175,8 +212,9 @@ p4 <- ggplot(datos_limpios, aes(x = Health_Numeric, y = Geo_Numeric)) +
 print(p4)
 ggsave("04_predicciones_con_intervalos.png", p4, width = 12, height = 7, dpi = 300)
 
-# RESUMEN
-
+# ==============================================================================
+# 10. RESUMEN FINAL
+# ==============================================================================
 
 cat("RESUMEN:\n")
 cat(sprintf("Ecuación: ŷ = %.4f + %.4f*x\n", intercepto, pendiente))
